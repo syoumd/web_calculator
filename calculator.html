@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シンプル電卓（式表示・履歴・キーボード対応）</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+      background: #f4f5f7;
+      margin: 0;
+    }
+    .app-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .calculator {
+      width: 260px;
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .screen {
+      border: 1px solid #c5ccd4;
+      border-radius: 6px;
+      background: #fafafa;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      text-align: right;
+    }
+    .expression {
+      min-height: 18px;
+      font-size: 13px;
+      color: #57606a;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .display {
+      width: 100%;
+      box-sizing: border-box;
+      border: none;
+      background: transparent;
+      font-size: 24px;
+      text-align: right;
+      padding: 0;
+      color: #111827;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    button {
+      height: 44px;
+      font-size: 18px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #f6f8fa;
+      cursor: pointer;
+    }
+    button:active {
+      background: #e2e8f0;
+    }
+    .op {
+      background: #eef4ff;
+    }
+    .eq {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .clear {
+      grid-column: span 4;
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+    .history-panel {
+      width: 220px;
+      min-height: 310px;
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 10px;
+      padding: 16px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .history-header {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1f2937;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px 0;
+      max-height: 230px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+    .history-item {
+      padding: 6px 4px;
+      border-bottom: 1px dashed #e5e7eb;
+      text-align: right;
+      color: #374151;
+      word-break: break-all;
+    }
+    .history-empty {
+      color: #9ca3af;
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    .history-clear {
+      height: 34px;
+      font-size: 13px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <div class="calculator">
+      <div class="screen">
+        <div id="expression" class="expression"></div>
+        <input id="display" class="display" type="text" value="0" readonly />
+      </div>
+      <div class="buttons">
+        <button onclick="appendNum('7')">7</button>
+        <button onclick="appendNum('8')">8</button>
+        <button onclick="appendNum('9')">9</button>
+        <button class="op" onclick="setOp('/')">÷</button>
+
+        <button onclick="appendNum('4')">4</button>
+        <button onclick="appendNum('5')">5</button>
+        <button onclick="appendNum('6')">6</button>
+        <button class="op" onclick="setOp('*')">×</button>
+
+        <button onclick="appendNum('1')">1</button>
+        <button onclick="appendNum('2')">2</button>
+        <button onclick="appendNum('3')">3</button>
+        <button class="op" onclick="setOp('-')">-</button>
+
+        <button onclick="appendNum('0')">0</button>
+        <button onclick="appendDot()">.</button>
+        <button class="eq" onclick="calculate()">=</button>
+        <button class="op" onclick="setOp('+')">+</button>
+
+        <button class="clear" onclick="clearAll()">C（クリア）</button>
+      </div>
+    </div>
+
+    <aside class="history-panel">
+      <div>
+        <div class="history-header">履歴</div>
+        <ul id="historyList" class="history-list">
+          <li id="historyEmpty" class="history-empty">まだ履歴はありません</li>
+        </ul>
+      </div>
+      <button class="history-clear" onclick="clearHistory()">履歴を消す</button>
+    </aside>
+  </div>
+
+  <script>
+    let current = "0";
+    let previous = null;
+    let operator = null;
+    let resetNext = false;
+    let expressionText = "";
+
+    const display = document.getElementById("display");
+    const expressionEl = document.getElementById("expression");
+    const historyList = document.getElementById("historyList");
+    const historyEmpty = document.getElementById("historyEmpty");
+
+    function opSymbol(op) {
+      if (op === "/") return "÷";
+      if (op === "*") return "×";
+      return op;
+    }
+
+    function updateDisplay() {
+      display.value = current;
+      expressionEl.textContent = expressionText;
+    }
+
+    function appendNum(num) {
+      if (current === "Error" || resetNext) {
+        current = num;
+        resetNext = false;
+        if (operator === null) {
+          expressionText = "";
+        }
+      } else if (current === "0") {
+        current = num;
+      } else {
+        current += num;
+      }
+      updateDisplay();
+    }
+
+    function appendDot() {
+      if (current === "Error" || resetNext) {
+        current = "0.";
+        resetNext = false;
+      } else if (!current.includes(".")) {
+        current += ".";
+      }
+      updateDisplay();
+    }
+
+    function backspaceNum() {
+      if (current === "Error" || resetNext) {
+        current = "0";
+        resetNext = false;
+      } else if (current.length > 1) {
+        current = current.slice(0, -1);
+        if (current === "-") {
+          current = "0";
+        }
+      } else {
+        current = "0";
+      }
+      updateDisplay();
+    }
+
+    function setOp(op) {
+      if (current === "Error") return;
+      if (previous !== null && operator !== null && !resetNext) {
+        calculate(false);
+        if (current === "Error") return;
+      }
+      previous = parseFloat(current);
+      operator = op;
+      expressionText = `${previous} ${opSymbol(op)}`;
+      resetNext = true;
+      updateDisplay();
+    }
+
+    function addHistory(text) {
+      if (historyEmpty) {
+        historyEmpty.remove();
+      }
+      const li = document.createElement("li");
+      li.className = "history-item";
+      li.textContent = text;
+      historyList.prepend(li);
+    }
+
+    function clearHistory() {
+      historyList.innerHTML = "";
+      const emptyLi = document.createElement("li");
+      emptyLi.id = "historyEmpty";
+      emptyLi.className = "history-empty";
+      emptyLi.textContent = "まだ履歴はありません";
+      historyList.appendChild(emptyLi);
+    }
+
+    function calculate(recordHistory = true) {
+      if (previous === null || operator === null || current === "Error") return;
+      const currNum = parseFloat(current);
+      const prevForText = previous;
+      const opForText = opSymbol(operator);
+      let result = 0;
+
+      if (operator === "+") result = previous + currNum;
+      else if (operator === "-") result = previous - currNum;
+      else if (operator === "*") result = previous * currNum;
+      else if (operator === "/") {
+        if (currNum === 0) {
+          expressionText = `${prevForText} ${opForText} ${currNum} =`;
+          current = "Error";
+          previous = null;
+          operator = null;
+          resetNext = true;
+          updateDisplay();
+          return;
+        }
+        result = previous / currNum;
+      }
+
+      const formatted = String(Math.round(result * 1e10) / 1e10);
+      if (recordHistory) {
+        expressionText = `${prevForText} ${opForText} ${currNum} =`;
+        addHistory(`${prevForText} ${opForText} ${currNum} = ${formatted}`);
+      } else {
+        expressionText = `${formatted} ${opForText}`;
+      }
+
+      current = formatted;
+      previous = null;
+      operator = null;
+      resetNext = true;
+      updateDisplay();
+    }
+
+    function clearAll() {
+      current = "0";
+      previous = null;
+      operator = null;
+      resetNext = false;
+      expressionText = "";
+      updateDisplay();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        appendNum(e.key);
+      } else if (e.key === ".") {
+        e.preventDefault();
+        appendDot();
+      } else if (e.key === "+" || e.key === "-" || e.key === "*" || e.key === "/") {
+        e.preventDefault();
+        setOp(e.key);
+      } else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        calculate();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        backspaceNum();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        clearAll();
+      }
+    });
+  </script>
+</body>
+</html>
