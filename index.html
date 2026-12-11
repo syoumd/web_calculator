@@ -286,4 +286,400 @@
       border-bottom: 1px dashed var(--border-card);
       text-align: right;
       color: var(--text-main);
-      word-break: break-all
+      word-break: break-all;
+    }
+
+    .history-empty {
+      color: #9ca3af;
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    .history-clear {
+      height: 34px;
+      font-size: 13px;
+      background: var(--bg-btn);
+      border: 1px solid var(--border-btn);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* 季節エフェクト（雪・紙吹雪など） */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .fx-particle {
+      position: absolute;
+      top: -24px;
+      font-size: 16px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+        opacity: 0.2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="fxLayer" class="fx-layer"></div>
+
+  <div class="app-layout">
+    <div class="calc-wrapper">
+      <!-- エラー時に電卓の裏からひょっこり出るうざい鳥（とさかあり） -->
+      <div id="annoyingBird" class="annoying-bird" aria-hidden="true">
+        <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+          <!-- 黒縁シルエット -->
+          <path fill="#111111" d="
+            M7 1h2v1h2v1h1v2h1v3h1v4h-1v3H3v-3H2V8h1V5h1V3h2V2h1V1z
+          "/>
+          <!-- 白い体＆とさか -->
+          <path fill="#ffffff" d="
+            M7 2h1v1h2v1h1v2h1v3h1v3h-1v2H4v-2H3V9h1V6h1V4h2V2z
+          "/>
+          <!-- 目（ドット2つ） -->
+          <rect x="6" y="7" width="1" height="1" fill="#111111"/>
+          <rect x="9" y="7" width="1" height="1" fill="#111111"/>
+          <!-- クチバシ -->
+          <path fill="#111111" d="M7 9h2v1H7z"/>
+          <rect x="7" y="10" width="2" height="1" fill="#ffffff"/>
+          <rect x="7" y="11" width="2" height="1" fill="#111111"/>
+          <!-- 翼のライン -->
+          <path fill="#111111" d="M11 10h1v2h-2v-1h1v-1z"/>
+        </svg>
+      </div>
+
+      <div class="calculator">
+        <div id="seasonBadge" class="season-badge"></div>
+        <div class="screen">
+          <div id="expression" class="expression"></div>
+          <input id="display" class="display" type="text" value="0" readonly />
+        </div>
+        <div class="buttons">
+          <button onclick="appendNum('7')">7</button>
+          <button onclick="appendNum('8')">8</button>
+          <button onclick="appendNum('9')">9</button>
+          <button class="op" onclick="setOp('/')">÷</button>
+
+          <button onclick="appendNum('4')">4</button>
+          <button onclick="appendNum('5')">5</button>
+          <button onclick="appendNum('6')">6</button>
+          <button class="op" onclick="setOp('*')">×</button>
+
+          <button onclick="appendNum('1')">1</button>
+          <button onclick="appendNum('2')">2</button>
+          <button onclick="appendNum('3')">3</button>
+          <button class="op" onclick="setOp('-')">-</button>
+
+          <button onclick="appendNum('0')">0</button>
+          <button onclick="appendDot()">.</button>
+          <button class="eq" onclick="calculate()">=</button>
+          <button class="op" onclick="setOp('+')">+</button>
+
+          <button class="clear" onclick="clearAll()">C（クリア）</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="history-panel">
+      <div>
+        <div class="history-header">履歴</div>
+        <ul id="historyList" class="history-list">
+          <li id="historyEmpty" class="history-empty">まだ履歴はありません</li>
+        </ul>
+      </div>
+      <button class="history-clear" onclick="clearHistory()">履歴を消す</button>
+    </aside>
+  </div>
+
+  <script>
+    let current = "0";
+    let previous = null;
+    let operator = null;
+    let resetNext = false;
+    let expressionText = "";
+    let fxTimer = null;
+
+    const display = document.getElementById("display");
+    const expressionEl = document.getElementById("expression");
+    const historyList = document.getElementById("historyList");
+    const historyEmpty = document.getElementById("historyEmpty");
+    const annoyingBird = document.getElementById("annoyingBird");
+    const seasonBadge = document.getElementById("seasonBadge");
+    const fxLayer = document.getElementById("fxLayer");
+
+    function opSymbol(op) {
+      if (op === "/") return "÷";
+      if (op === "*") return "×";
+      return op;
+    }
+
+    function updateDisplay() {
+      display.value = current;
+      expressionEl.textContent = expressionText;
+    }
+
+    function showBird() {
+      annoyingBird.classList.add("active");
+    }
+
+    function hideBird() {
+      annoyingBird.classList.remove("active");
+    }
+
+    function clearFx() {
+      if (fxTimer) {
+        clearInterval(fxTimer);
+        fxTimer = null;
+      }
+      fxLayer.innerHTML = "";
+    }
+
+    function startFx(symbols) {
+      clearFx();
+      fxTimer = setInterval(() => {
+        const el = document.createElement("span");
+        el.className = "fx-particle";
+        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.animationDuration = (3 + Math.random() * 2.5) + "s";
+        fxLayer.appendChild(el);
+        setTimeout(() => el.remove(), 6000);
+      }, 350);
+    }
+
+    function applySeasonTheme(theme) {
+      document.body.classList.remove("theme-christmas", "theme-newyear", "theme-halloween");
+      clearFx();
+
+      if (theme === "christmas") {
+        document.body.classList.add("theme-christmas");
+        seasonBadge.textContent = "🎄 MERRY CHRISTMAS (12.25)";
+        startFx(["❄", "✦", "🎄"]);
+      } else if (theme === "newyear") {
+        document.body.classList.add("theme-newyear");
+        seasonBadge.textContent = "🎍 HAPPY NEW YEAR (1.1)";
+        startFx(["🎍", "✨", "🌸"]);
+      } else if (theme === "halloween") {
+        document.body.classList.add("theme-halloween");
+        seasonBadge.textContent = "🎃 HAPPY HALLOWEEN (10.31)";
+        startFx(["🎃", "👻", "🦇"]);
+      } else {
+        seasonBadge.textContent = "";
+      }
+    }
+
+    function checkSecretDate(rawInput) {
+      if (rawInput === "12.25") {
+        applySeasonTheme("christmas");
+        expressionText = "12.25 =";
+        addHistory("🎄 12.25 → クリスマスモード");
+        return true;
+      }
+      if (rawInput === "1.1") {
+        applySeasonTheme("newyear");
+        expressionText = "1.1 =";
+        addHistory("🎍 1.1 → お正月モード");
+        return true;
+      }
+      if (rawInput === "10.31") {
+        applySeasonTheme("halloween");
+        expressionText = "10.31 =";
+        addHistory("🎃 10.31 → ハロウィンモード");
+        return true;
+      }
+      return false;
+    }
+
+    function triggerError(expr) {
+      expressionText = expr;
+      current = "Error";
+      previous = null;
+      operator = null;
+      resetNext = true;
+      showBird();
+      updateDisplay();
+    }
+
+    function appendNum(num) {
+      if (current === "Error" || resetNext) {
+        if (current === "Error") hideBird();
+        current = num;
+        resetNext = false;
+        if (operator === null) {
+          expressionText = "";
+        }
+      } else if (current === "0") {
+        current = num;
+      } else {
+        current += num;
+      }
+      updateDisplay();
+    }
+
+    function appendDot() {
+      if (current === "Error" || resetNext) {
+        if (current === "Error") hideBird();
+        current = "0.";
+        resetNext = false;
+      } else if (!current.includes(".")) {
+        current += ".";
+      }
+      updateDisplay();
+    }
+
+    function backspaceNum() {
+      if (current === "Error" || resetNext) {
+        hideBird();
+        current = "0";
+        resetNext = false;
+      } else if (current.length > 1) {
+        current = current.slice(0, -1);
+        if (current === "-") {
+          current = "0";
+        }
+      } else {
+        current = "0";
+      }
+      updateDisplay();
+    }
+
+    function setOp(op) {
+      if (current === "Error") return;
+      if (previous !== null && operator !== null && !resetNext) {
+        calculate(false);
+        if (current === "Error") return;
+      }
+      previous = parseFloat(current);
+      if (Number.isNaN(previous)) {
+        triggerError("Invalid Input");
+        return;
+      }
+      operator = op;
+      expressionText = `${previous} ${opSymbol(op)}`;
+      resetNext = true;
+      updateDisplay();
+    }
+
+    function addHistory(text) {
+      if (historyEmpty) {
+        historyEmpty.remove();
+      }
+      const li = document.createElement("li");
+      li.className = "history-item";
+      li.textContent = text;
+      historyList.prepend(li);
+    }
+
+    function clearHistory() {
+      historyList.innerHTML = "";
+      const emptyLi = document.createElement("li");
+      emptyLi.id = "historyEmpty";
+      emptyLi.className = "history-empty";
+      emptyLi.textContent = "まだ履歴はありません";
+      historyList.appendChild(emptyLi);
+    }
+
+    function calculate(recordHistory = true) {
+      if (current === "Error") return;
+
+      // 演算子なしで「12.25=」「1.1=」「10.31=」が押された場合の隠しギミック
+      if (previous === null || operator === null) {
+        if (checkSecretDate(current)) {
+          resetNext = true;
+          updateDisplay();
+        }
+        return;
+      }
+
+      // 演算子の直後に数字を入れず「=」を押した場合（例: 5 + =）のエラー処理
+      if (resetNext) {
+        triggerError(`${previous} ${opSymbol(operator)} ? =`);
+        return;
+      }
+
+      const currNum = parseFloat(current);
+      const prevForText = previous;
+      const opForText = opSymbol(operator);
+
+      if (Number.isNaN(currNum) || Number.isNaN(prevForText)) {
+        triggerError("Syntax Error");
+        return;
+      }
+
+      let result = 0;
+
+      if (operator === "+") result = previous + currNum;
+      else if (operator === "-") result = previous - currNum;
+      else if (operator === "*") result = previous * currNum;
+      else if (operator === "/") {
+        if (currNum === 0) {
+          triggerError(`${prevForText} ${opForText} ${currNum} =`);
+          return;
+        }
+        result = previous / currNum;
+      }
+
+      if (!Number.isFinite(result)) {
+        triggerError(`${prevForText} ${opForText} ${currNum} =`);
+        return;
+      }
+
+      const formatted = String(Math.round(result * 1e10) / 1e10);
+      if (recordHistory) {
+        expressionText = `${prevForText} ${opForText} ${currNum} =`;
+        addHistory(`${prevForText} ${opForText} ${currNum} = ${formatted}`);
+      } else {
+        expressionText = `${formatted} ${opForText}`;
+      }
+
+      current = formatted;
+      previous = null;
+      operator = null;
+      resetNext = true;
+      updateDisplay();
+    }
+
+    function clearAll() {
+      current = "0";
+      previous = null;
+      operator = null;
+      resetNext = false;
+      expressionText = "";
+      hideBird();
+      applySeasonTheme("default");
+      updateDisplay();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        appendNum(e.key);
+      } else if (e.key === ".") {
+        e.preventDefault();
+        appendDot();
+      } else if (e.key === "+" || e.key === "-" || e.key === "*" || e.key === "/") {
+        e.preventDefault();
+        setOp(e.key);
+      } else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        calculate();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        backspaceNum();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        clearAll();
+      }
+    });
+  </script>
+</body>
+</html>
