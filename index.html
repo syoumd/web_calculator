@@ -113,23 +113,37 @@
     }
 
     /* うざい鳥（とさかあり） */
-    .annoying-bird {
+.annoying-bird {
       position: absolute;
       top: 0;
-      right: 18px;
-      width: 56px;
-      height: 56px;
+      right: 14px;
       z-index: 1;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(16px);
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
 
     .annoying-bird.active {
       opacity: 1;
-      transform: translateY(-44px);
+      transform: translateY(-52px);
     }
+
+    .bird-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 4px);
+      grid-template-rows: repeat(16, 4px);
+      background: transparent;
+      animation: bird-wave 0.65s steps(2, end) infinite;
+    }
+
+    .bird-cell {
+      width: 4px;
+      height: 4px;
+    }
+    .bird-cell.b { background: #111111; }
+    .bird-cell.w { background: #ffffff; }
+    .bird-cell.beak { background: #f59e0b; }
 
     .annoying-bird svg {
       width: 100%;
@@ -334,25 +348,9 @@
     <div class="calc-wrapper">
       <!-- エラー時に電卓の裏からひょっこり出るうざい鳥（とさかあり） -->
 <!-- エラー時に電卓の裏からひょっこり出るうざい鳥（とさかあり） -->
+<!-- スマホでも顔が消えにくいドット絵（とさか・クチバシ・尻尾つき鳥） -->
       <div id="annoyingBird" class="annoying-bird" aria-hidden="true">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <!-- 黒縁シルエット（とさか・丸い体・尻尾） -->
-          <path fill="#111111" d="
-            M10 1h2v1h1v1h2v1h1v2h1v4h2v1h2v1h-1v2h-1v2h1v4H4v-4H3v-4h1V8h1V6h1V4h2V3h1V2h1V1z
-          "/>
-          <!-- 白い本体 -->
-          <path fill="#ffffff" d="
-            M10 2h1v1h1v1h2v1h1v2h1v4h3v1h-1v2h-1v2h1v3H5v-3H4v-4h1V8h1V6h1V4h2V3h1V2z
-          "/>
-          <!-- 左目・右目（ドット） -->
-          <rect x="7" y="8" width="2" height="2" fill="#111111"/>
-          <rect x="11" y="8" width="2" height="2" fill="#111111"/>
-          <!-- とぼけたクチバシ -->
-          <path fill="#111111" d="M8 11h4v1h1v1h-1v1H8v-1H7v-1h1v-1z"/>
-          <rect x="8" y="12" width="4" height="1" fill="#ffffff"/>
-          <!-- 翼のライン -->
-          <path fill="#111111" d="M13 13h1v3h3v-2h1v3h-5v-4z"/>
-        </svg>
+        <div id="birdGrid" class="bird-grid"></div>
       </div>
 
       <div class="calculator">
@@ -680,6 +678,44 @@
         clearAll();
       }
     });
+    (function renderBirdSprite() {
+      const grid = document.getElementById("birdGrid");
+      if (!grid) return;
+
+      // 16x16 ドットマップ（とさか・クチバシ・丸い体・しっぽ）
+      const rows = [
+        "......BB........",
+        ".....BWWB.......",
+        ".....BWWBBB.....",
+        "....BWWWWWWB....",
+        "...BWWWWWWWWB...",
+        "...BWWBBWWWWWB..",
+        "...BWWWWWWWWWB..",
+        "..BBWWWWWWWWWB..",
+        ".BBWWWWWWWWWBB..",
+        "..BBWWWWWWWWBWBB",
+        "...BWWWWWWWBBWWB",
+        "...BWWWWWWWBWWWB",
+        "....BWWWWWWBBBB.",
+        "....BWWWWWWWB...",
+        ".....BBBBBBB....",
+        "................"
+      ];
+
+      const frag = document.createDocumentFragment();
+      rows.forEach((line) => {
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          const cell = document.createElement("div");
+          cell.className = "bird-cell";
+          if (ch === "B") cell.classList.add("b");
+          else if (ch === "W") cell.classList.add("w");
+          else if (ch === "K") cell.classList.add("beak");
+          frag.appendChild(cell);
+        }
+      });
+      grid.appendChild(frag);
+    })();
   </script>
 </body>
 </html>
