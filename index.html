@@ -116,7 +116,7 @@
 .annoying-bird {
       position: absolute;
       top: 0;
-      right: 14px;
+      right: 12px;
       z-index: 1;
       pointer-events: none;
       opacity: 0;
@@ -126,25 +126,23 @@
 
     .annoying-bird.active {
       opacity: 1;
-      transform: translateY(-52px);
+      transform: translateY(-64px);
     }
 
     .bird-grid {
       display: grid;
-      grid-template-columns: repeat(16, 4px);
-      grid-template-rows: repeat(16, 4px);
+      grid-template-columns: repeat(24, 3px);
+      grid-template-rows: repeat(24, 3px);
       background: transparent;
       animation: bird-wave 0.65s steps(2, end) infinite;
     }
 
     .bird-cell {
-      width: 4px;
-      height: 4px;
+      width: 3px;
+      height: 3px;
     }
     .bird-cell.b { background: #111111; }
     .bird-cell.w { background: #ffffff; }
-    .bird-cell.beak { background: #f59e0b; }
-
     .annoying-bird svg {
       width: 100%;
       height: 100%;
@@ -683,25 +681,33 @@
       if (!grid) return;
 
       // 16x16 ドットマップ（とさか・クチバシ・丸い体・しっぽ）
+// 24x24 ドットマップ（STARE じーっ 再現）
       const rows = [
-        "......BB........",
-        ".....BWWB.......",
-        ".....BWWBBB.....",
-        "....BWWWWWWB....",
-        "...BWWWWWWWWB...",
-        "...BWWBBWWWWWB..",
-        "...BWWWWWWWWWB..",
-        "..BBWWWWWWWWWB..",
-        ".BBWWWWWWWWWBB..",
-        "..BBWWWWWWWWBWBB",
-        "...BWWWWWWWBBWWB",
-        "...BWWWWWWWBWWWB",
-        "....BWWWWWWBBBB.",
-        "....BWWWWWWWB...",
-        ".....BBBBBBB....",
-        "................"
+        "...........BB...........",
+        "..........BWWB..........",
+        ".........BWWWWBBB.......",
+        "........BWWWWWWWWB......",
+        ".......BWWWWWWWWWWB.....",
+        "......BWWWWWWWWWWWWB....",
+        "......BWWBBWWWWBBWWB....",
+        "......BWWBBWWWWBBWWB....",
+        "......BWWWWBBBBWWWWB....",
+        ".....BWWWWBWWWWBWWWWB...",
+        ".....BWWWWWBBBBWWWWWB...",
+        "....BWWWWWWWWWWWWWWWWB..",
+        "....BWWBWWWWWWWWWWBWWB..",
+        "....BWWBWWWWWWWWWWBWWB..",
+        "....BWWBWWWWWWWWWWBWWB..",
+        ".....BWBWWWWWWWWWWBWB...",
+        "......BBWWWWWWWWWWBB....",
+        ".......BBBBBBBBBBBB.....",
+        ".........BW....BW.......",
+        "........BBWB..BBWB......",
+        ".......BBBBBBBBBBBB.....",
+        "........................",
+        "........................",
+        "........................"
       ];
-
       const frag = document.createDocumentFragment();
       rows.forEach((line) => {
         for (let i = 0; i < line.length; i++) {
