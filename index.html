@@ -115,12 +115,12 @@
     /* うざい鳥（とさかあり） */
 .annoying-bird {
       position: absolute;
-      right: -10px;
+      right: -8px;
       bottom: -6px;
       z-index: 3;
       pointer-events: none;
       opacity: 0;
-      transform: translate(16px, 20px);
+      transform: translate(14px, 18px);
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
 
@@ -131,10 +131,12 @@
 
     .bird-img {
       display: block;
-      width: 64px;
+      width: 68px;
       height: auto;
       image-rendering: pixelated;
-      animation: bird-wave 0.65s steps(2, end) infinite;
+      /* 画面や電卓にうっすら影を落とす */
+      filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.28));
+      animation: bird-wave 0.7s steps(2, end) infinite;
     }
 
     @keyframes bird-wave {
