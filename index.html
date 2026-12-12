@@ -121,16 +121,45 @@
       gap: 14px;
     }
 
-    .season-badge {
+.season-badge {
       display: none;
       font-size: 12px;
       font-weight: 700;
       color: var(--subtext);
       background: var(--accent-soft);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
       align-self: flex-start;
+      cursor: pointer;
+      user-select: none;
+      animation: event-pop 0.35s ease;
+    }
+
+    .season-badge::after {
+      content: " ×";
+      opacity: 0.7;
+      font-size: 11px;
+    }
+
+    body.theme-xmas .season-badge,
+    body.theme-newyear .season-badge,
+    body.theme-halloween .season-badge {
+      display: inline-block;
+    }
+
+    @keyframes event-pop {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.4;
+      }
+      70% {
+        transform: scale(1.04);
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
     }
 
     body.theme-xmas .season-badge,
@@ -576,23 +605,39 @@
       updateDisplay();
     }
 
+function resetSeasonTheme() {
+      document.body.className = "";
+      seasonBadge.textContent = "";
+      addHistory("通常モードに復帰", "↩");
+    }
+
+    seasonBadge.addEventListener("click", () => {
+      resetSeasonTheme();
+    });
+
     function checkSeasonEasterEgg(rawInput) {
+      // 季節モード中に "0" + "=" で通常モードへ戻す
+      if (document.body.className && rawInput === "0") {
+        resetSeasonTheme();
+        return true;
+      }
+
       if (rawInput === "12.25") {
         document.body.className = "theme-xmas";
         seasonBadge.textContent = "🎄 MERRY CHRISTMAS (12.25)";
-        addHistory("12.25 → クリスマスモード", "🎄");
+        addHistory("12.25 → 🎄 クリスマスイベント", "🎄");
         return true;
       }
       if (rawInput === "1.1") {
         document.body.className = "theme-newyear";
-        seasonBadge.textContent = "🎍 HAPPY NEW YEAR (1.1)";
-        addHistory("1.1 → お正月モード", "🎍");
+        seasonBadge.textContent = "🎍 HAPPY  NEW YEAR(1.1)";
+        addHistory("1.1 → 🎍 お正月イベント", "🎍");
         return true;
       }
       if (rawInput === "10.31") {
         document.body.className = "theme-halloween";
         seasonBadge.textContent = "🎃 HAPPY HALLOWEEN (10.31)";
-        addHistory("10.31 → ハロウィンモード", "🎃");
+        addHistory("10.31 → 🎃 ハロウィンイベント", "🎃");
         return true;
       }
       return false;
