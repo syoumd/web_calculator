@@ -390,9 +390,72 @@
         margin-top: 32px;
       }
     }
+    /* イベント演出：背景パーティクル */
+    .event-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .app-wrap {
+      position: relative;
+      z-index: 2;
+    }
+
+    .particle {
+      position: absolute;
+      top: -30px;
+      user-select: none;
+      opacity: 0.75;
+      animation: particle-fall linear forwards;
+    }
+
+    @keyframes particle-fall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translateY(105vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* イベント発動時のカットイン通知 */
+    .event-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translate(-50%, -80px);
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid var(--btn-eq);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 10000;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .event-banner.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
+  <!-- イベント演出用レイヤー -->
+  <div id="eventParticles" class="event-particles" aria-hidden="true"></div>
+  <div id="eventBanner" class="event-banner" aria-live="polite"></div>
   <div class="app-wrap">
     <!-- 電卓本体 -->
     <section class="panel calc-panel" aria-label="電卓">
@@ -605,9 +668,46 @@
       updateDisplay();
     }
 
-function resetSeasonTheme() {
+const eventParticles = document.getElementById("eventParticles");
+    const eventBanner = document.getElementById("eventBanner");
+    let particleTimer = null;
+    let bannerTimer = null;
+
+    function showEventBanner(message) {
+      eventBanner.textContent = message;
+      eventBanner.classList.add("show");
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        eventBanner.classList.remove("show");
+      }, 2600);
+    }
+
+    function startParticles(symbols) {
+      stopParticles();
+      particleTimer = setInterval(() => {
+        const el = document.createElement("span");
+        el.className = "particle";
+        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.fontSize = (14 + Math.random() * 14) + "px";
+        const duration = 4 + Math.random() * 4;
+        el.style.animationDuration = duration + "s";
+        eventParticles.appendChild(el);
+        setTimeout(() => el.remove(), duration * 1000);
+      }, 450);
+    }
+
+    function stopParticles() {
+      clearInterval(particleTimer);
+      particleTimer = null;
+      eventParticles.innerHTML = "";
+    }
+
+    function resetSeasonTheme() {
       document.body.className = "";
       seasonBadge.textContent = "";
+      stopParticles();
+      showEventBanner("通常モードに戻りました");
       addHistory("通常モードに復帰", "↩");
     }
 
@@ -616,7 +716,6 @@ function resetSeasonTheme() {
     });
 
     function checkSeasonEasterEgg(rawInput) {
-      // 季節モード中に "0" + "=" で通常モードへ戻す
       if (document.body.className && rawInput === "0") {
         resetSeasonTheme();
         return true;
@@ -625,24 +724,29 @@ function resetSeasonTheme() {
       if (rawInput === "12.25") {
         document.body.className = "theme-xmas";
         seasonBadge.textContent = "🎄 MERRY CHRISTMAS (12.25)";
+        startParticles(["❄", "✨", "🎄"]);
+        showEventBanner("🎄 隠しイベント発動！クリスマスモード");
         addHistory("12.25 → 🎄 クリスマスイベント", "🎄");
         return true;
       }
       if (rawInput === "1.1") {
         document.body.className = "theme-newyear";
-        seasonBadge.textContent = "🎍 HAPPY  NEW YEAR(1.1)";
+        seasonBadge.textContent = "🎍 HAPPY NEW YEAR (1.1)";
+        startParticles(["🌸", "✨", "🎍"]);
+        showEventBanner("🎍 隠しイベント発動！お正月モード");
         addHistory("1.1 → 🎍 お正月イベント", "🎍");
         return true;
       }
       if (rawInput === "10.31") {
         document.body.className = "theme-halloween";
         seasonBadge.textContent = "🎃 HAPPY HALLOWEEN (10.31)";
+        startParticles(["🎃", "🦇", "✨"]);
+        showEventBanner("🎃 隠しイベント発動！ハロウィンモード");
         addHistory("10.31 → 🎃 ハロウィンイベント", "🎃");
         return true;
       }
       return false;
     }
-
     function evaluate() {
       if (isError) return;
 
