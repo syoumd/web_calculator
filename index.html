@@ -724,24 +724,24 @@ const eventParticles = document.getElementById("eventParticles");
       if (rawInput === "12.25") {
         document.body.className = "theme-xmas";
         seasonBadge.textContent = "🎄 MERRY CHRISTMAS (12.25)";
-        startParticles(["❄", "✨", "🎄"]);
-        showEventBanner("🎄 隠しイベント発動！クリスマスモード");
+        startParticles(["❄", "🎅", "🎄"]);
+        showEventBanner("🎄 クリスマスモード 🎅");
         addHistory("12.25 → 🎄 クリスマスイベント", "🎄");
         return true;
       }
       if (rawInput === "1.1") {
         document.body.className = "theme-newyear";
         seasonBadge.textContent = "🎍 HAPPY NEW YEAR (1.1)";
-        startParticles(["🌸", "✨", "🎍"]);
-        showEventBanner("🎍 隠しイベント発動！お正月モード");
+        startParticles(["🌸", "⛩️", "🎍"]);
+        showEventBanner("🎍 お正月モード 🌸");
         addHistory("1.1 → 🎍 お正月イベント", "🎍");
         return true;
       }
       if (rawInput === "10.31") {
         document.body.className = "theme-halloween";
         seasonBadge.textContent = "🎃 HAPPY HALLOWEEN (10.31)";
-        startParticles(["🎃", "🦇", "✨"]);
-        showEventBanner("🎃 隠しイベント発動！ハロウィンモード");
+        startParticles(["🎃", "💀", "👻"]);
+        showEventBanner("🎃 ハロウィンモード 👻");
         addHistory("10.31 → 🎃 ハロウィンイベント", "🎃");
         return true;
       }
